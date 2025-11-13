@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game Application</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 flex items-center justify-center min-h-screen text-white">
+
+  <div id="quiz-container" class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-[90%] max-w-xl text-center transition-all duration-300">
+    <h1 class="text-3xl font-bold text-cyan-400 mb-6">Quiz Game</h1>
+
+    <div id="quiz-box">
+      <div class="flex justify-between text-gray-400 text-sm mb-3">
+        <p id="question-number">Question 1 / 5</p>
+        <p>⏱️ <span id="timer">15</span>s</p>
+      </div>
+
+      <h2 id="question" class="text-xl font-semibold mb-5">Loading question...</h2>
+
+      <div id="options" class="flex flex-col gap-3"></div>
+
+      <button id="next-btn" class="mt-6 px-5 py-2 bg-cyan-600 rounded-lg font-semibold hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200" disabled>
+        Next →
+      </button>
+    </div>
+
+    <div id="result-box" class="hidden">
+      <h2 class="text-2xl font-bold mb-4 text-green-400">Quiz Completed!</h2>
+      <p id="score-text" class="text-lg mb-6"></p>
+      <button id="restart-btn" class="px-5 py-2 bg-cyan-600 rounded-lg font-semibold hover:bg-cyan-500 transition-all duration-200">
+        Restart Quiz 🔁
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      { question: "Which HTML tag is used to define an internal style sheet?", options: ["<script>", "<style>", "<css>", "<link>"], answer: 1 },
+      { question: "Which of the following is not a JavaScript data type?", options: ["Number", "String", "Boolean", "Float"], answer: 3 },
+      { question: "What does CSS stand for?", options: ["Cascading Style Sheets", "Computer Style System", "Creative Styling Sheet", "Colorful Style Syntax"], answer: 0 },
+      { question: "Which method is used to select an element by ID in JavaScript?", options: ["getElementByClass", "querySelectorAll", "getElementById", "getById"], answer: 2 },
+      { question: "Which property is used to change text color in CSS?", options: ["font-color", "text-style", "color", "background-color"], answer: 2 },
+      { question: "Which symbol is used for comments in JavaScript?", options: ["//", "<!-- -->", "/* */", "#"], answer: 0 },
+      { question: "What does DOM stand for?", options: ["Document Object Model", "Data Object Method", "Document Oriented Mapping", "Dynamic Output Management"], answer: 0 },
+      { question: "Which tag is used to create a hyperlink in HTML?", options: ["<a>", "<link>", "<href>", "<nav>"], answer: 0 },
+      { question: "How do you declare a variable in JavaScript?", options: ["variable myVar;", "v myVar;", "let myVar;", "declare myVar;"], answer: 2 },
+      { question: "Which of the following is a CSS framework?", options: ["React", "Bootstrap", "Node.js", "Angular"], answer: 1 }
+    ];
+
+    let questions = [];
+    let currentQuestion = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 15;
+
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const nextBtn = document.getElementById("next-btn");
+    const questionNumberEl = document.getElementById("question-number");
+    const timerEl = document.getElementById("timer");
+    const quizBox = document.getElementById("quiz-box");
+    const resultBox = document.getElementById("result-box");
+    const scoreText = document.getElementById("score-text");
+    const restartBtn = document.getElementById("restart-btn");
+
+    // 🔀 Function to shuffle questions randomly
+    function shuffleArray(arr) {
+      return arr.sort(() => Math.random() - 0.5);
+    }
+
+    function startQuiz() {
+      questions = shuffleArray([...quizData]).slice(0, 5); // Random 5 questions
+      currentQuestion = 0;
+      score = 0;
+      resultBox.classList.add("hidden");
+      quizBox.classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const q = questions[currentQuestion];
+      questionEl.textContent = q.question;
+      questionNumberEl.textContent = `Question ${currentQuestion + 1} / ${questions.length}`;
+      optionsEl.innerHTML = "";
+      nextBtn.disabled = true;
+      timeLeft = 15;
+      timerEl.textContent = timeLeft;
+
+      q.options.forEach((option, index) => {
+        const btn = document.createElement("button");
+        btn.textContent = option;
+        btn.className =
+          "bg-gray-700 py-2 rounded-lg hover:bg-gray-600 transition-all duration-200";
+        btn.onclick = () => checkAnswer(index, btn);
+        optionsEl.appendChild(btn);
+      });
+
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          lockOptions();
+          nextBtn.disabled = false;
+        }
+      }, 1000);
+    }
+
+    function checkAnswer(selectedIndex, btn) {
+      clearInterval(timer);
+      const correctIndex = questions[currentQuestion].answer;
+      const optionButtons = optionsEl.querySelectorAll("button");
+
+      optionButtons.forEach((b, i) => {
+        if (i === correctIndex) {
+          b.classList.add("bg-green-600");
+        } else if (i === selectedIndex && i !== correctIndex) {
+          b.classList.add("bg-red-600");
+        } else {
+          b.classList.add("opacity-50");
+        }
+        b.disabled = true;
+      });
+
+      if (selectedIndex === correctIndex) {
+        score++;
+      }
+
+      nextBtn.disabled = false;
+    }
+
+    function lockOptions() {
+      const correctIndex = questions[currentQuestion].answer;
+      const optionButtons = optionsEl.querySelectorAll("button");
+      optionButtons.forEach((b, i) => {
+        if (i === correctIndex) b.classList.add("bg-green-600");
+        b.disabled = true;
+      });
+    }
+
+    nextBtn.addEventListener("click", () => {
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    function showResult() {
+      quizBox.classList.add("hidden");
+      resultBox.classList.remove("hidden");
+      scoreText.textContent = `You scored ${score} out of ${questions.length}!`;
+    }
+
+    restartBtn.addEventListener("click", startQuiz);
+
+    // Start quiz on page load
+    startQuiz();
+  </script>
+</body>
+</html>
